@@ -12,4 +12,4 @@ httpx
 pytest
 pip-audit
 bandit
-prometheus-client>=0.20.0,<1.0
+prometheus-client>=0.25.0,<1.0
