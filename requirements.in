@@ -1,0 +1,15 @@
+fastapi>=0.118.0
+starlette>=0.48.0
+python-jose[cryptography]>=3.5.0
+pydantic
+passlib[argon2]
+structlog
+python-dotenv
+sqlalchemy
+python-multipart
+pypdf
+httpx
+pytest
+pip-audit
+bandit
+prometheus-client>=0.20.0,<1.0
