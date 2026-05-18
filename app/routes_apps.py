@@ -14,7 +14,7 @@ class ApplicationOut(BaseModel):
     id: int
     title: str
     description: str
-    owner: str  # username
+    owner: str
 
 APPLICATIONS: Dict[int, ApplicationOut] = {}
 NEXT_ID = 1
@@ -31,7 +31,7 @@ def _get(app_id: int) -> ApplicationOut | None:
 
 @private.post("/applications", response_model=ApplicationOut)
 def create_application(body: ApplicationIn = Body(...), user: User = Depends(get_current_user)):
-    return _create(owner=user.username, data=body)
+    return _create(owner=user.email, data=body)
 
 @private.get("/applications/{app_id}", response_model=ApplicationOut)
 def get_application(app_id: int = Path(..., ge=1), user: User = Depends(get_current_user)):
@@ -46,4 +46,9 @@ def get_application(app_id: int = Path(..., ge=1), user: User = Depends(get_curr
 def list_applications(user: User = Depends(get_current_user)):
     if user.role == "admin":
         return list(APPLICATIONS.values())
-    return [a for a in APPLICATIONS.values() if a.owner == user.username]
+    return [a for a in APPLICATIONS.values() if a.owner == user.email]
+
+def reset_applications() -> None:
+    global NEXT_ID
+    APPLICATIONS.clear()
+    NEXT_ID = 1

@@ -20,9 +20,9 @@ from app.routes_candidate_profile import router as candidate_profile_router
 from app.routes_cv_extraction import router as cv_extraction_router
 from app.routes_job_offers import router as job_offers_router
 from app.routes_resume import router as resume_router
-# from app.router_dbg import router as debug_router
-# from app.routes_apps import private as apps_router
-# from app.routes_ssrf_demo import router as ssrf_router
+from app.router_dbg import router as debug_router
+from app.routes_apps import private as apps_router
+from app.routes_ssrf_demo import router as ssrf_router
 
 
 setup_logging()
@@ -45,9 +45,9 @@ app.include_router(candidate_profile_router)
 app.include_router(resume_router)
 app.include_router(cv_extraction_router)
 app.include_router(job_offers_router)
-# app.include_router(debug_router)
-# app.include_router(apps_router)
-# app.include_router(ssrf_router)
+app.include_router(debug_router)
+app.include_router(apps_router)
+app.include_router(ssrf_router)
 
 
 @app.get("/health")

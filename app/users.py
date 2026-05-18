@@ -2,7 +2,7 @@ from typing import Literal
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
-from pydantic import BaseModel, ConfigDict, EmailStr
+from pydantic import BaseModel, ConfigDict, EmailStr, model_validator
 from sqlalchemy.orm import Session
 
 from app.db.models import User as DBUser
@@ -17,6 +17,19 @@ class UserCreate(BaseModel):
     email: EmailStr
     password: str
     role: Role = "candidate"
+
+    @model_validator(mode="before")
+    @classmethod
+    def accept_legacy_username(cls, data):
+        if isinstance(data, dict) and "email" not in data and data.get("username"):
+            username = str(data["username"]).strip()
+            data = {
+                **data,
+                "first_name": data.get("first_name") or username,
+                "last_name": data.get("last_name") or "User",
+                "email": f"{username}@example.com",
+            }
+        return data
 
 
 class UserRecord(BaseModel):
@@ -66,7 +79,12 @@ def verify_user(db: Session, email: str, password: str) -> DBUser | None:
 
 
 def get_user(db: Session, email: str) -> DBUser | None:
-    return db.query(DBUser).filter(DBUser.email == email).first()
+    user = db.query(DBUser).filter(DBUser.email == email).first()
+    if user:
+        return user
+    if "@" not in email:
+        return db.query(DBUser).filter(DBUser.email == f"{email}@example.com").first()
+    return None
 
 
 def get_user_by_id(db: Session, user_id: int) -> DBUser | None:

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from jose import JWTError
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, model_validator
 from sqlalchemy.orm import Session
 
 from app.db.core import get_session
@@ -32,6 +32,13 @@ class Token(BaseModel):
 class Login(BaseModel):
     email: EmailStr
     password: str
+
+    @model_validator(mode="before")
+    @classmethod
+    def accept_legacy_username(cls, data):
+        if isinstance(data, dict) and "email" not in data and data.get("username"):
+            data = {**data, "email": f"{str(data['username']).strip()}@example.com"}
+        return data
 
 
 def _set_refresh_cookie(resp: Response, refresh_token: str):
@@ -108,6 +115,8 @@ def refresh(request: Request, db: Session = Depends(get_session)):
     revoke_refresh(jti)
 
     user = get_user(db, sub)
+    if not user:
+        raise HTTPException(status_code=401, detail="User not found")
     role: Role = getattr(user, "role", "candidate")
 
     new_access = create_access_token(sub, role)

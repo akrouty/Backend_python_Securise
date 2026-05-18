@@ -42,6 +42,7 @@ def record_rate_limit(bucket: str) -> None:
 # ---- Middleware to time and count requests ----
 async def metrics_middleware(request: Request, call_next: Callable[[Request], Awaitable[Response]]):
     start = time.perf_counter()
+    response: Response | None = None
     try:
         response = await call_next(request)
         return response
@@ -54,25 +55,8 @@ async def metrics_middleware(request: Request, call_next: Callable[[Request], Aw
 
         REQUEST_LATENCY.labels(method=request.method, path=path).observe(dur)
 
-        status = getattr(request.state, "forced_status", None)  # rarely used
-        code = str(
-            status
-            or getattr(request, "response_status", None)
-            or getattr(getattr(request, "response", None), "status_code", "")
-            or "200"
-        )
-
-        # Best-effort fallback to app_state, but never crash
-        try:
-            code = str(request.app.router.default.app_state.get("last_status", code))
-        except Exception as e:
-            log.debug("observability_best_effort_request_status_failed", error=str(e))
-
-        # Prefer real response status if available
-        try:
-            code = str(response.status_code)
-        except Exception as e:
-            log.debug("observability_best_effort_response_status_failed", error=str(e))
+        forced_status = getattr(request.state, "forced_status", None)
+        code = str(forced_status or (response.status_code if response else 500))
 
         REQUESTS_TOTAL.labels(method=request.method, path=path, status=code).inc()
 

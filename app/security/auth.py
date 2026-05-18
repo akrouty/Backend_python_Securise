@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+import base64
 from typing import Literal
 from uuid import uuid4
 
@@ -25,6 +26,10 @@ Role = Literal["admin", "candidate"]
 class AuthenticatedUser(BaseModel):
     email: EmailStr
     role: Role
+
+    @property
+    def username(self) -> str:
+        return self.email.split("@", 1)[0]
 
 
 User = AuthenticatedUser
@@ -68,6 +73,7 @@ def create_refresh_token(sub: str) -> str:
 
 
 def _decode_required(token: str):
+    _reject_noncanonical_jwt(token)
     return jwt.decode(
         token,
         SECRET_KEY,
@@ -76,6 +82,21 @@ def _decode_required(token: str):
         audience=JWT_AUDIENCE,
         issuer=JWT_ISSUER,
     )
+
+
+def _reject_noncanonical_jwt(token: str) -> None:
+    parts = token.split(".")
+    if len(parts) != 3:
+        raise JWTError("invalid token format")
+    for part in parts:
+        try:
+            padding = "=" * (-len(part) % 4)
+            raw = base64.urlsafe_b64decode(part + padding)
+        except Exception as exc:
+            raise JWTError("invalid token encoding") from exc
+        canonical = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+        if canonical != part:
+            raise JWTError("non-canonical token encoding")
 
 
 def get_current_user(authorization=Depends(security)) -> AuthenticatedUser:

@@ -24,7 +24,6 @@ def _allow(key: str, limit: int, window_s: int) -> Tuple[bool, int]:
     # compute retry-after
     retry_after = int(window_s - (now - bucket[0])) + 1
     return False, max(retry_after, 1)
-record_rate_limit("login")
 def rate_limit_login_dep(limit: int, window_s: int):
     """
     Dependency for /login: rate-limit by client IP (simple & safe).
@@ -34,6 +33,7 @@ def rate_limit_login_dep(limit: int, window_s: int):
         key = f"login:{client_ip}"
         ok, retry_after = _allow(key, limit, window_s)
         if not ok:
+            record_rate_limit("login")
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 detail="Too many login attempts, slow down.",
