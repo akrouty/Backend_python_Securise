@@ -33,7 +33,7 @@ class AuthenticatedUser(BaseModel):
 
 
 User = AuthenticatedUser
-security = HTTPBearer()
+security = HTTPBearer(auto_error=False)
 
 
 def _now_utc() -> datetime:
@@ -100,6 +100,11 @@ def _reject_noncanonical_jwt(token: str) -> None:
 
 
 def get_current_user(authorization=Depends(security)) -> AuthenticatedUser:
+    if authorization is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authenticated",
+        )
     token = authorization.credentials.strip().strip('"').strip("'")
     try:
         payload = _decode_required(token)

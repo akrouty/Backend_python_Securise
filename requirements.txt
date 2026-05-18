@@ -1,4 +1,5 @@
-﻿annotated-types==0.7.0
+annotated-types==0.7.0
+annotated-doc==0.0.4
 anyio==4.11.0
 argon2-cffi==25.1.0
 argon2-cffi-bindings==25.1.0
@@ -16,7 +17,7 @@ defusedxml==0.7.1
 dnspython==2.8.0
 ecdsa==0.19.2
 email-validator==2.3.0
-fastapi==0.118.0
+fastapi==0.136.1
 filelock==3.20.3
 greenlet==3.2.4
 h11==0.16.0
