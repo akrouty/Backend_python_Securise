@@ -1,4 +1,4 @@
-annotated-types==0.7.0
+﻿annotated-types==0.7.0
 anyio==4.11.0
 argon2-cffi==25.1.0
 argon2-cffi-bindings==25.1.0
@@ -33,7 +33,7 @@ packaging==25.0
 passlib==1.7.4
 pip-api==0.0.34
 pip-requirements-parser==32.0.1
-pip_audit==2.9.0
+pip_audit==2.10.0
 platformdirs==4.4.0
 pluggy==1.6.0
 prometheus_client==0.23.1
@@ -62,7 +62,10 @@ starlette==0.48.0
 stevedore==5.5.0
 structlog==25.4.0
 toml==0.10.2
+tomli==2.4.1
+tomli_w==1.2.0
 typing-inspection==0.4.2
 typing_extensions==4.15.0
 urllib3==2.5.0
 uvicorn==0.44.0
+
