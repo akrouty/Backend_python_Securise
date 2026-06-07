@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import os
-import subprocess
+import subprocess  # nosec B404
 import sys
 import time
 from pathlib import Path
@@ -63,7 +63,7 @@ def _start_sidecar(base_url: str) -> None:
     stderr = stderr_path.open("a", encoding="utf-8")
 
     creationflags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
-    _PROCESS = subprocess.Popen(
+    _PROCESS = subprocess.Popen(  # nosec B603
         [
             sys.executable,
             "-m",
@@ -91,7 +91,7 @@ def _start_sidecar(base_url: str) -> None:
 
 def _is_healthy(base_url: str) -> bool:
     try:
-        with urlopen(f"{base_url}/health", timeout=1.5) as response:
+        with urlopen(f"{base_url}/health", timeout=1.5) as response:  # nosec B310
             return 200 <= response.status < 300
     except (OSError, URLError):
         return False

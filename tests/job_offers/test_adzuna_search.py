@@ -1,11 +1,25 @@
 from fastapi.testclient import TestClient
 
+from app.db.core import SessionLocal
 from app.main import app
 from app.schemas_job_offer import JobOfferIn
-from tests.helpers import auth_headers, login_token, signup, unique_email
+from app.users import get_user
+from tests.helpers import auth_headers, login_token, mark_candidate_cv_ready, signup, unique_email
 
 
 client = TestClient(app)
+
+
+def _candidate_user_id(email: str) -> int:
+    with SessionLocal() as db:
+        user = get_user(db, email)
+        assert user is not None
+        return user.id
+
+
+def _mark_ready(email: str) -> None:
+    with SessionLocal() as db:
+        mark_candidate_cv_ready(db, _candidate_user_id(email))
 
 
 def test_candidate_can_search_jobs_with_job_search_module(monkeypatch):
@@ -46,6 +60,7 @@ def test_candidate_can_use_new_job_search_route(monkeypatch):
     email = unique_email("job-search-route")
     assert signup(client, email).status_code == 200
     token = login_token(client, email)
+    _mark_ready(email)
 
     def fake_fetch(*, query: str, location: str | None = None, results_wanted: int = 30):
         assert query == "Python developer"
@@ -81,6 +96,7 @@ def test_job_search_route_defaults_to_all_locations(monkeypatch):
     email = unique_email("job-search-all")
     assert signup(client, email).status_code == 200
     token = login_token(client, email)
+    _mark_ready(email)
 
     def fake_fetch(*, query: str, location: str | None = None, results_wanted: int = 30):
         assert query == "Data analyst"

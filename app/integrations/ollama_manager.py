@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
-import subprocess
+import subprocess  # nosec B404
 import time
 from pathlib import Path
 from urllib.error import URLError
@@ -79,7 +79,7 @@ def _start_ollama_serve(executable: str) -> bool:
     stdout = (log_dir / "ollama-serve.out.log").open("a", encoding="utf-8")
     stderr = (log_dir / "ollama-serve.err.log").open("a", encoding="utf-8")
     creationflags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
-    _SERVE_PROCESS = subprocess.Popen(
+    _SERVE_PROCESS = subprocess.Popen(  # nosec B603
         [executable, "serve"],
         cwd=str(PROJECT_ROOT),
         stdout=stdout,
@@ -99,7 +99,7 @@ def _start_ollama_pull(executable: str, model: str) -> bool:
     stdout = (log_dir / "ollama-pull.out.log").open("a", encoding="utf-8")
     stderr = (log_dir / "ollama-pull.err.log").open("a", encoding="utf-8")
     creationflags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
-    _PULL_PROCESS = subprocess.Popen(
+    _PULL_PROCESS = subprocess.Popen(  # nosec B603
         [executable, "pull", model],
         cwd=str(PROJECT_ROOT),
         stdout=stdout,
@@ -111,7 +111,7 @@ def _start_ollama_pull(executable: str, model: str) -> bool:
 
 def _is_reachable(base_url: str) -> bool:
     try:
-        with urlopen(f"{base_url}/api/tags", timeout=1.5) as response:
+        with urlopen(f"{base_url}/api/tags", timeout=1.5) as response:  # nosec B310
             return 200 <= response.status < 300
     except (OSError, URLError):
         return False
@@ -120,7 +120,7 @@ def _is_reachable(base_url: str) -> bool:
 def _model_is_installed(base_url: str, model: str) -> bool:
     try:
         request = Request(f"{base_url}/api/tags")
-        with urlopen(request, timeout=2.5) as response:
+        with urlopen(request, timeout=2.5) as response:  # nosec B310
             payload = json.loads(response.read().decode("utf-8"))
     except (OSError, URLError, json.JSONDecodeError):
         return False

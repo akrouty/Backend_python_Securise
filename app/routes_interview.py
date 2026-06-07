@@ -269,8 +269,8 @@ async def interview_websocket_gateway(websocket: WebSocket, session_id: str):
                 "type": "error",
                 "message": "Realtime interview connection was interrupted.",
             })
-        except Exception:
-            pass
+        except RuntimeError:
+            return
 
 
 def _user_from_token(token: str) -> DBUser | None:

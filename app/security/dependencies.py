@@ -40,7 +40,7 @@ def require_extracted_candidate_context(
     )
     if not resume or resume.parsing_status != "parsed" or not has_extracted_skills:
         raise bad_request(
-            "Upload, parse, and extract your CV before using jobs, QCM, or AI interview features."
+            "Upload, parse, and extract your CV before using jobs, QCM, or AI interview features. Missing resume or structured_cv."
         )
     return user
 

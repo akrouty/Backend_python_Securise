@@ -11,7 +11,7 @@ def init_db() -> None:
         Base.metadata.create_all(bind=engine)
     except OperationalError as exc:
         url = make_url(DATABASE_URL)
-        safe_url = url.set(password="***") if url.password else url
+        safe_url = url.render_as_string(hide_password=True)
         raise RuntimeError(
             "Database initialization failed. "
             f"Cannot connect to DATABASE_URL={safe_url}. "

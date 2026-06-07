@@ -5,7 +5,7 @@ from app.api_errors import bad_request, not_found
 from app.db.core import get_session
 from app.db.models import User as DBUser
 from app.schemas_matching import CandidateJobMatchOut, MatchingAiScoreOut, MatchingPreviewOut
-from app.security.dependencies import require_extracted_candidate_context
+from app.security.dependencies import require_candidate_user, require_extracted_candidate_context
 from app.services.candidate_matching import (
     compute_ai_score_and_persist,
     get_candidate_job_match,
@@ -19,7 +19,7 @@ router = APIRouter(tags=["matching"])
 @router.get("/matching/preview/{job_offer_id}", response_model=MatchingPreviewOut)
 def get_my_matching_preview(
     job_offer_id: int,
-    current_user: DBUser = Depends(require_extracted_candidate_context),
+    current_user: DBUser = Depends(require_candidate_user),
     db: Session = Depends(get_session),
 ):
     result = build_matching_preview(db, user_id=current_user.id, job_offer_id=job_offer_id)

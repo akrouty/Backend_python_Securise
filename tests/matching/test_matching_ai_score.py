@@ -1,10 +1,9 @@
 from fastapi.testclient import TestClient
 
-from app.cv_extraction import save_structured_cv_data
 from app.db.core import SessionLocal
 from app.main import app
 from app.users import get_user
-from tests.helpers import auth_headers, login_token, signup, unique_email
+from tests.helpers import auth_headers, login_token, mark_candidate_cv_ready, signup, unique_email
 
 
 client = TestClient(app)
@@ -43,31 +42,7 @@ def _candidate_user_id(email: str) -> int:
 
 def _save_candidate_cv(user_id: int) -> None:
     with SessionLocal() as db:
-        save_structured_cv_data(
-            db,
-            user_id,
-            {
-                "skills": ["Python", "FastAPI"],
-                "experiences": [
-                    {
-                        "job_title": "Python Developer",
-                        "company_name": "Example Co",
-                        "start_date_text": "2024",
-                        "end_date_text": "Present",
-                        "description": "Built REST APIs with Python and SQL databases.",
-                    }
-                ],
-                "educations": [
-                    {
-                        "degree": "Bachelor in Computer Science",
-                        "institution": "Example University",
-                        "start_date_text": "2020",
-                        "end_date_text": "2023",
-                        "description": "Software engineering fundamentals.",
-                    }
-                ],
-            },
-        )
+        mark_candidate_cv_ready(db, user_id, skills=["Python", "FastAPI"])
 
 
 def test_ai_score_requires_authentication():
@@ -80,6 +55,7 @@ def test_ai_score_returns_not_found_for_unknown_job_offer():
     candidate_email = unique_email("candidate-ai-not-found")
     assert signup(client, candidate_email).status_code == 200
     candidate_token = login_token(client, candidate_email)
+    _save_candidate_cv(_candidate_user_id(candidate_email))
 
     response = client.post("/matching/ai-score/999999", headers=auth_headers(candidate_token))
 

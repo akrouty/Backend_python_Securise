@@ -1,11 +1,10 @@
 from fastapi.testclient import TestClient
 
-from app.cv_extraction import save_structured_cv_data
 from app.db.core import SessionLocal
 from app.integrations.job_matching_ai import JobMatchingAiResult
 from app.main import app
 from app.users import get_user
-from tests.helpers import auth_headers, login_token, signup, unique_email
+from tests.helpers import auth_headers, login_token, mark_candidate_cv_ready, signup, unique_email
 
 
 client = TestClient(app)
@@ -35,26 +34,7 @@ def _create_profile(token: str) -> None:
 
 def _save_cv(user_id: int) -> None:
     with SessionLocal() as db:
-        save_structured_cv_data(
-            db,
-            user_id,
-            {
-                "skills": ["Python", "FastAPI", "SQL"],
-                "experiences": [
-                    {
-                        "job_title": "Backend Developer",
-                        "company_name": "Example Co",
-                        "description": "Built API services with Python.",
-                    }
-                ],
-                "educations": [
-                    {
-                        "degree": "Degree in Software Engineering",
-                        "institution": "Example Institute",
-                    }
-                ],
-            },
-        )
+        mark_candidate_cv_ready(db, user_id, skills=["Python", "FastAPI", "SQL"])
 
 
 def _import_offers(admin_token: str) -> tuple[int, int]:
@@ -129,6 +109,8 @@ def test_candidate_matching_jobs_are_sorted_and_include_recommendations(monkeypa
     _create_profile(candidate_token)
     _save_cv(_candidate_user_id(candidate_email))
     good_id, low_id = _import_offers(admin_token)
+    assert client.post(f"/matching/ai-score/{good_id}", headers=auth_headers(candidate_token)).status_code == 200
+    assert client.post(f"/matching/ai-score/{low_id}", headers=auth_headers(candidate_token)).status_code == 200
 
     response = client.get("/matching/me/jobs", headers=auth_headers(candidate_token))
 
@@ -183,7 +165,9 @@ def test_candidate_insights_use_candidate_matches(monkeypatch):
     candidate_token = login_token(client, candidate_email)
     _create_profile(candidate_token)
     _save_cv(_candidate_user_id(candidate_email))
-    _import_offers(admin_token)
+    good_id, low_id = _import_offers(admin_token)
+    assert client.post(f"/matching/ai-score/{good_id}", headers=auth_headers(candidate_token)).status_code == 200
+    assert client.post(f"/matching/ai-score/{low_id}", headers=auth_headers(candidate_token)).status_code == 200
 
     skills_gap = client.get("/insights/me/skills-gap", headers=auth_headers(candidate_token))
     recommendations = client.get("/insights/me/recommendations", headers=auth_headers(candidate_token))
