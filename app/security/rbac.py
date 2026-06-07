@@ -10,4 +10,4 @@ def require_role(*roles: str):
 
 def owner_or_admin(owner_email: str, user: User) -> None:
     if user.role != "admin" and user.email != owner_email:
-        raise HTTPException(status_code=403, detail="Forbidden (owner or admin only)")
+        raise HTTPException(status_code=403, detail="Forbidden")

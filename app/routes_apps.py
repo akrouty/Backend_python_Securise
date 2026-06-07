@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 from app.security.auth import get_current_user, User
 from app.security.rbac import owner_or_admin
 
-private = APIRouter(tags=["private"], dependencies=[Depends(get_current_user)])
+private = APIRouter(tags=["internal-demo"], dependencies=[Depends(get_current_user)])
 
 class ApplicationIn(BaseModel):
     title: str = Field(min_length=2, max_length=80)
@@ -37,8 +37,7 @@ def create_application(body: ApplicationIn = Body(...), user: User = Depends(get
 def get_application(app_id: int = Path(..., ge=1), user: User = Depends(get_current_user)):
     app = _get(app_id)
     if not app:
-        raise HTTPException(status_code=404, detail="Not found")
-    # 🔒 horizontal control: only owner or admin can read it
+        raise HTTPException(status_code=404, detail="Application not found")
     owner_or_admin(app.owner, user)
     return app
 

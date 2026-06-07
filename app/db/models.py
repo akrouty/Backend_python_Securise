@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from sqlalchemy import String, Integer, DateTime, ForeignKey, Text, UniqueConstraint, func
+from sqlalchemy import Float, String, Integer, DateTime, ForeignKey, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .core import Base
@@ -217,3 +217,97 @@ class JobOfferSkill(Base):
 
     job_offer: Mapped["JobOffer"] = relationship(back_populates="job_offer_skills")
     skill: Mapped["Skill"] = relationship(back_populates="job_offer_skills")
+
+
+class JobOfferApplyRedirectEvent(Base):
+    __tablename__ = "job_offer_apply_redirect_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    job_offer_id: Mapped[int] = mapped_column(ForeignKey("job_offers.id", ondelete="CASCADE"), nullable=False)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    source_url: Mapped[str] = mapped_column(String(512), nullable=False)
+    created_at: Mapped[DateTime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class JobOfferFavorite(Base):
+    __tablename__ = "job_offer_favorites"
+    __table_args__ = (UniqueConstraint("user_id", "job_offer_id", name="uq_job_offer_favorite_user_offer"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    job_offer_id: Mapped[int] = mapped_column(ForeignKey("job_offers.id", ondelete="CASCADE"), nullable=False, index=True)
+    created_at: Mapped[DateTime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    user: Mapped["User"] = relationship()
+    job_offer: Mapped["JobOffer"] = relationship()
+
+
+class JobMatchResult(Base):
+    __tablename__ = "job_match_results"
+    __table_args__ = (UniqueConstraint("user_id", "job_offer_id", name="uq_job_match_result_user_offer"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    job_offer_id: Mapped[int] = mapped_column(ForeignKey("job_offers.id", ondelete="CASCADE"), nullable=False, index=True)
+    ai_model: Mapped[str] = mapped_column(String(150), nullable=False)
+    semantic_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    matched_skills_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    missing_skills_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    compatibility_label: Mapped[str] = mapped_column(String(50), nullable=False)
+    integration_status: Mapped[str] = mapped_column(String(50), nullable=False)
+    notes_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    created_at: Mapped[DateTime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[DateTime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+    user: Mapped["User"] = relationship()
+    job_offer: Mapped["JobOffer"] = relationship()
+
+
+class QcmSession(Base):
+    __tablename__ = "qcm_sessions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    module_session_id: Mapped[str] = mapped_column(String(100), unique=True, index=True, nullable=False)
+    job_title: Mapped[str] = mapped_column(String(255), nullable=False)
+    status: Mapped[str] = mapped_column(String(50), nullable=False, default="generated")
+    questions_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    answers_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    result_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    score_percent: Mapped[float | None] = mapped_column(Float, nullable=True)
+    created_at: Mapped[DateTime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[DateTime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+    user: Mapped["User"] = relationship()
+
+
+class InterviewSession(Base):
+    __tablename__ = "interview_sessions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    module_session_id: Mapped[str] = mapped_column(String(100), unique=True, index=True, nullable=False)
+    job_title: Mapped[str] = mapped_column(String(255), nullable=False)
+    status: Mapped[str] = mapped_column(String(50), nullable=False, default="created")
+    language: Mapped[str] = mapped_column(String(10), nullable=False, default="en")
+    voice_preset: Mapped[str] = mapped_column(String(50), nullable=False, default="Jasper")
+    question_count: Mapped[int] = mapped_column(Integer, nullable=False, default=10)
+    ws_url: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    result_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    final_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    created_at: Mapped[DateTime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[DateTime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+    user: Mapped["User"] = relationship()

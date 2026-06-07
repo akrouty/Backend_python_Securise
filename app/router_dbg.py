@@ -1,7 +1,9 @@
-from fastapi import APIRouter, Body
+from fastapi import APIRouter, Body, Depends
 from typing import Dict, Any
 
-router = APIRouter(tags=["debug"])
+from app.security.dependencies import require_admin_user
+
+router = APIRouter(tags=["internal-debug"], dependencies=[Depends(require_admin_user)])
 
 @router.post("/debug/echojson")
 def echojson(payload: Dict[str, Any] = Body(...)):

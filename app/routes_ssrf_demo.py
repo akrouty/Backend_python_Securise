@@ -2,7 +2,7 @@
 from fastapi import APIRouter, HTTPException, Query
 from app.security.ssrf import safe_http_get
 
-router = APIRouter(tags=["ssrf-demo"])
+router = APIRouter(tags=["internal-demo"])
 
 @router.get("/fetch")
 async def fetch(url: str = Query(..., min_length=5, max_length=2048)):

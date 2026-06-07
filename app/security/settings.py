@@ -27,6 +27,9 @@ CLOCK_SKEW_SECONDS: int = int(os.getenv("CLOCK_SKEW_SECONDS", "60"))
 COOKIE_DOMAIN: str | None = os.getenv("COOKIE_DOMAIN") or None  # e.g. "yourdomain.com"
 COOKIE_SECURE: bool = os.getenv("COOKIE_SECURE", "false").lower() == "true"  # true in prod
 
+# Google Identity Services OAuth client ID used to verify browser ID tokens.
+GOOGLE_CLIENT_ID: str = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+
 # Comma-separated host allow-list (exact hosts or domain suffixes like ".example.com")
 _out_hosts = os.getenv("OUTBOUND_ALLOW_HOSTS", "").split(",")
 OUTBOUND_ALLOW_HOSTS: list[str] = [h.strip() for h in _out_hosts if h.strip()]
@@ -37,3 +40,18 @@ OUTBOUND_BLOCK_PRIVATE: bool = os.getenv("OUTBOUND_BLOCK_PRIVATE", "true").lower
 # Allowed destination ports (comma list). Default http/https.
 _out_ports = os.getenv("OUTBOUND_ALLOWED_PORTS", "80,443").split(",")
 OUTBOUND_ALLOWED_PORTS: set[int] = {int(p) for p in _out_ports if p.strip().isdigit()}
+
+# Semantic job matching integration. The model is loaded lazily by the adapter,
+# so enabling this does not affect application startup.
+SEMANTIC_MATCHING_ENABLED: bool = os.getenv("SEMANTIC_MATCHING_ENABLED", "true").lower() in ("1", "true", "yes")
+SEMANTIC_MATCHING_MODEL: str = os.getenv("SEMANTIC_MATCHING_MODEL", "all-mpnet-base-v2")
+SEMANTIC_MATCHING_THRESHOLD: float = float(os.getenv("SEMANTIC_MATCHING_THRESHOLD", "0.60"))
+SEMANTIC_MATCHING_MODE: str = os.getenv("SEMANTIC_MATCHING_MODE", "local_sentence_transformer")
+
+# CV analyser integration. auto = try Ollama/FreeCV first, then fallback to the
+# deterministic extractor so development and tests keep working without Ollama.
+CV_ANALYSER_MODE: str = os.getenv("CV_ANALYSER_MODE", "auto").lower()
+OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "llama3.2:3b-gpu")
+OLLAMA_API_URL: str = os.getenv("OLLAMA_API_URL", "http://localhost:11434/api/chat")
+OLLAMA_NUM_GPU: int = int(os.getenv("OLLAMA_NUM_GPU", "-1"))
+OLLAMA_NUM_CTX: int = int(os.getenv("OLLAMA_NUM_CTX", "4096"))

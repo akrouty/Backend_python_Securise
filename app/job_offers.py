@@ -3,9 +3,9 @@ from __future__ import annotations
 import re
 import unicodedata
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
-from app.db.models import JobOffer, JobOfferSkill, Skill
+from app.db.models import JobOffer, JobOfferApplyRedirectEvent, JobOfferFavorite, JobOfferSkill, Skill
 from app.schemas_job_offer import JobOfferIn
 
 
@@ -116,6 +116,7 @@ def import_job_offers_batch(db: Session, offers: list[JobOfferIn]) -> dict:
 def list_job_offers(db: Session, *, skip: int = 0, limit: int = 50) -> list[JobOffer]:
     return (
         db.query(JobOffer)
+        .options(selectinload(JobOffer.job_offer_skills).selectinload(JobOfferSkill.skill))
         .order_by(JobOffer.created_at.desc(), JobOffer.id.desc())
         .offset(skip)
         .limit(limit)
@@ -124,10 +125,64 @@ def list_job_offers(db: Session, *, skip: int = 0, limit: int = 50) -> list[JobO
 
 
 def get_job_offer_by_id(db: Session, job_offer_id: int) -> JobOffer | None:
-    return db.query(JobOffer).filter(JobOffer.id == job_offer_id).first()
+    return (
+        db.query(JobOffer)
+        .options(selectinload(JobOffer.job_offer_skills).selectinload(JobOfferSkill.skill))
+        .filter(JobOffer.id == job_offer_id)
+        .first()
+    )
 
 
-def serialize_job_offer(job_offer: JobOffer) -> dict:
+def add_job_offer_favorite(db: Session, *, user_id: int, job_offer_id: int) -> JobOfferFavorite:
+    existing = (
+        db.query(JobOfferFavorite)
+        .filter(JobOfferFavorite.user_id == user_id, JobOfferFavorite.job_offer_id == job_offer_id)
+        .first()
+    )
+    if existing:
+        return existing
+    favorite = JobOfferFavorite(user_id=user_id, job_offer_id=job_offer_id)
+    db.add(favorite)
+    db.commit()
+    db.refresh(favorite)
+    return favorite
+
+
+def remove_job_offer_favorite(db: Session, *, user_id: int, job_offer_id: int) -> None:
+    favorite = (
+        db.query(JobOfferFavorite)
+        .filter(JobOfferFavorite.user_id == user_id, JobOfferFavorite.job_offer_id == job_offer_id)
+        .first()
+    )
+    if favorite:
+        db.delete(favorite)
+        db.commit()
+
+
+def list_favorite_job_offers(db: Session, *, user_id: int) -> list[JobOffer]:
+    return (
+        db.query(JobOffer)
+        .options(selectinload(JobOffer.job_offer_skills).selectinload(JobOfferSkill.skill))
+        .join(JobOfferFavorite, JobOfferFavorite.job_offer_id == JobOffer.id)
+        .filter(JobOfferFavorite.user_id == user_id)
+        .order_by(JobOfferFavorite.created_at.desc(), JobOffer.id.desc())
+        .all()
+    )
+
+
+def favorite_job_offer_ids(db: Session, *, user_id: int | None) -> set[int]:
+    if user_id is None:
+        return set()
+    return {
+        row[0]
+        for row in db.query(JobOfferFavorite.job_offer_id)
+        .filter(JobOfferFavorite.user_id == user_id)
+        .all()
+    }
+
+
+def serialize_job_offer(job_offer: JobOffer, *, favorite_ids: set[int] | None = None) -> dict:
+    favorite_ids = favorite_ids or set()
     return {
         "id": job_offer.id,
         "external_id": job_offer.external_id,
@@ -153,4 +208,23 @@ def serialize_job_offer(job_offer: JobOffer) -> dict:
             },
             key=str.lower,
         ),
+        "is_favorite": job_offer.id in favorite_ids,
     }
+
+
+def record_apply_redirect_event(
+    db: Session,
+    *,
+    job_offer_id: int,
+    user_id: int | None,
+    source_url: str,
+) -> JobOfferApplyRedirectEvent:
+    event = JobOfferApplyRedirectEvent(
+        job_offer_id=job_offer_id,
+        user_id=user_id,
+        source_url=source_url,
+    )
+    db.add(event)
+    db.commit()
+    db.refresh(event)
+    return event

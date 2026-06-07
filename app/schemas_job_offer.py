@@ -45,3 +45,4 @@ class JobOfferOut(BaseModel):
     created_at: datetime
     updated_at: datetime | None
     skills: list[str]
+    is_favorite: bool = False

@@ -13,10 +13,10 @@ def auth_post(t,u,b):return client.post(u, json=b, headers={"Authorization": f"B
 
 @pytest.mark.a01
 def test_private_router_requires_auth():
-    assert client.get("/applications").status_code == 403  # deny-by-default works
+    assert client.get("/applications").status_code == 404  # internal applications demo is not product surface
 
 @pytest.mark.a01
-def test_admin_only_and_anti_idor():
+def test_admin_only_and_user_owner_checks():
     assert signup("admin","Strong#123","admin").status_code == 200
     assert signup("cyrine","Strong#123","candidate").status_code == 200
     assert signup("ahmed","Strong#123","candidate").status_code == 200
@@ -31,11 +31,3 @@ def test_admin_only_and_anti_idor():
     assert auth_get(t_cyrine, "/users/cyrine").status_code == 200
     assert auth_get(t_cyrine, "/users/admin").status_code == 403
     assert auth_get(t_admin,  "/users/cyrine").status_code == 200
-
-    r = auth_post(t_cyrine, "/applications", {"title":"Junior Python Dev","description":"Backend track"})
-    assert r.status_code == 200
-    app_id = r.json()["id"]
-
-    assert auth_get(t_cyrine, f"/applications/{app_id}").status_code == 200
-    assert auth_get(t_ahmed,  f"/applications/{app_id}").status_code == 403
-    assert auth_get(t_admin,  f"/applications/{app_id}").status_code == 200

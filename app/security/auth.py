@@ -26,6 +26,9 @@ Role = Literal["admin", "candidate"]
 class AuthenticatedUser(BaseModel):
     email: EmailStr
     role: Role
+    first_name: str | None = None
+    last_name: str | None = None
+    full_name: str | None = None
 
     @property
     def username(self) -> str:
@@ -40,11 +43,22 @@ def _now_utc() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def create_access_token(sub: str, role: Role, minutes: int = ACCESS_MINUTES) -> str:
+def create_access_token(
+    sub: str,
+    role: Role,
+    minutes: int = ACCESS_MINUTES,
+    *,
+    first_name: str | None = None,
+    last_name: str | None = None,
+) -> str:
     now = _now_utc()
+    full_name = " ".join(part for part in [first_name, last_name] if part).strip() or None
     payload = {
         "sub": sub,
         "role": role,
+        "first_name": first_name,
+        "last_name": last_name,
+        "full_name": full_name,
         "iat": int(now.timestamp()),
         "exp": int((now + timedelta(minutes=minutes)).timestamp()),
         "iss": JWT_ISSUER,
@@ -119,4 +133,10 @@ def get_current_user(authorization=Depends(security)) -> AuthenticatedUser:
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired token",
         )
-    return AuthenticatedUser(email=email, role=role)
+    return AuthenticatedUser(
+        email=email,
+        role=role,
+        first_name=payload.get("first_name"),
+        last_name=payload.get("last_name"),
+        full_name=payload.get("full_name"),
+    )
